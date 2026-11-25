@@ -2888,6 +2888,11 @@ html[lang="en"] .entry-label small {
   object-fit: cover;
   pointer-events: none;
   -webkit-user-drag: none;
+  transition: opacity 0.28s ease;
+}
+
+img.is-deferred {
+  opacity: 0;
 }
 
 .deck-plate-badge {

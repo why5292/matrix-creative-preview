@@ -521,6 +521,38 @@
       }
     }
 
+    function hydrateImage(img, eager = true) {
+      if (!img || !img.dataset.src) return;
+      const onReady = () => img.classList.remove('is-deferred');
+      img.addEventListener('load', onReady, { once: true });
+      img.addEventListener('error', onReady, { once: true });
+      if (img.dataset.sizes) img.sizes = img.dataset.sizes;
+      if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+      img.loading = eager ? 'eager' : 'lazy';
+      img.src = img.dataset.src;
+      delete img.dataset.src;
+      delete img.dataset.srcset;
+      delete img.dataset.sizes;
+      if (img.complete && img.naturalWidth > 0) onReady();
+    }
+
+    function hydrateDeckAround(centerIndex) {
+      [-2, -1, 0, 1, 2].forEach(offset => {
+        const idx = ((centerIndex + offset) % total + total) % total;
+        const img = $('img', slides[idx]);
+        if (img && img.dataset.src) hydrateImage(img, Math.abs(offset) <= 1);
+      });
+    }
+
+    let gridHydrated = false;
+    function hydrateGrid() {
+      if (gridHydrated || !gridPanel) return;
+      gridHydrated = true;
+      $$('img[data-src]', gridPanel).forEach((img, idx) => {
+        hydrateImage(img, idx < 3);
+      });
+    }
+
     function syncMeta() {
       if (counterEl) {
         counterEl.innerHTML = `${String(active + 1).padStart(2, '0')} <span>/ ${String(total).padStart(2, '0')}</span>`;
@@ -531,8 +563,7 @@
       if (posFill) {
         posFill.style.transform = `scaleX(${(active + 1) / total})`;
       }
-      preloadLightbox(active + 1);
-      preloadLightbox(active - 1);
+      hydrateDeckAround(active);
     }
 
     function triggerArriveSheen() {
@@ -726,6 +757,7 @@
         if (tourEnabled) startTourCycle();
       } else {
         stopTourCycle();
+        hydrateGrid();
         if (gsap && !reduced.matches && gridPanel) {
           const rows = $$('.lead-plate-wrap, .gallery-row', gridPanel);
           gsap.fromTo(
