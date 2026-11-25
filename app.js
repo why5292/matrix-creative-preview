@@ -19,7 +19,9 @@
     paused: 'Paused',
     ended: 'Playback finished',
     video_error: 'The video is unavailable. The photograph is still visible.',
-    video_prompt: 'Select play to watch.'
+    video_prompt: 'Select play to watch.',
+    autotour_start: 'Auto-tour',
+    autotour_stop: 'Pause tour'
   };
 
   let suppliedCopy = {};
@@ -106,6 +108,7 @@
     if (!dialog.open) dialog.showModal();
     document.body.classList.add('dialog-open');
     syncFilms();
+    deckController?.pauseTourTemporary();
   }
   function closeDialog(dialog) {
     if (dialog?.open) dialog.close();
@@ -116,6 +119,7 @@
       const trigger = dialogFocus.get(dialog);
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
       syncFilms();
+      deckController?.resumeTourIfEnabled();
     });
     dialog.addEventListener('click', event => {
       if (event.target === dialog) closeDialog(dialog);
@@ -123,7 +127,7 @@
     $$('[data-close]', dialog).forEach(btn => btn.addEventListener('click', () => closeDialog(dialog)));
   });
 
-  // 4. Works Page Category Filtering & Zero-Pillarbox Row Packing
+  // 4. Works Page Category Filtering, Zero-Pillarbox Packing & 3D Micro-Tilt
   const workGrid = $('#work-grid');
   const filterButtons = $$('[data-filter]');
   const allTiles = workGrid ? $$('.work-tile', workGrid) : [];
@@ -151,11 +155,56 @@
     ]
   };
 
-  function renderWorkRows(category) {
+  function bindTileTilt(tile) {
+    if (tile.dataset.tiltBound) return;
+    tile.dataset.tiltBound = '1';
+    const card = $('a', tile);
+    const frame = $('.tile-frame', tile);
+    if (!card || !frame) return;
+
+    tile.addEventListener('pointermove', event => {
+      if (!desktop.matches || reduced.matches) return;
+      const rect = frame.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const px = (event.clientX - rect.left) / rect.width;
+      const py = (event.clientY - rect.top) / rect.height;
+      frame.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+      frame.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+      if (gsap) {
+        const rotY = (px - 0.5) * 4.2;
+        const rotX = (0.5 - py) * 3.2;
+        gsap.to(card, {
+          transformPerspective: 1100,
+          rotateX: rotX,
+          rotateY: rotY,
+          duration: 0.38,
+          ease: 'power2.out',
+          overwrite: 'auto'
+        });
+      }
+    });
+
+    tile.addEventListener('pointerleave', () => {
+      if (gsap) {
+        gsap.to(card, {
+          rotateX: 0,
+          rotateY: 0,
+          duration: 0.65,
+          ease: 'power3.out',
+          overwrite: 'auto'
+        });
+      }
+    });
+  }
+
+  allTiles.forEach(bindTileTilt);
+
+  function renderWorkRows(category, animate = false) {
     if (!workGrid || !allTiles.length) return 0;
     const plan = CURATED_ROWS[category];
     const fragment = document.createDocumentFragment();
     const placed = new Set();
+    const newRows = [];
 
     if (plan) {
       plan.forEach(spec => {
@@ -169,6 +218,7 @@
           placed.add(tile);
         });
         fragment.appendChild(row);
+        newRows.push(row);
       });
     } else {
       const visible = allTiles.filter(tile =>
@@ -184,10 +234,10 @@
           placed.add(tile);
         });
         fragment.appendChild(row);
+        newRows.push(row);
       }
     }
 
-    // Keep hidden tiles in DOM inside a hidden pool so they stay accessible to future filters
     let pool = workGrid.querySelector('.work-hidden-pool');
     if (!pool) {
       pool = document.createElement('div');
@@ -204,14 +254,30 @@
     workGrid.innerHTML = '';
     workGrid.appendChild(fragment);
     workGrid.appendChild(pool);
+
+    if (animate && gsap && !reduced.matches && newRows.length) {
+      gsap.fromTo(
+        newRows,
+        { autoAlpha: 0, y: 18 },
+        {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.48,
+          stagger: 0.06,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity,visibility'
+        }
+      );
+    }
+
     return placed.size;
   }
 
-  function filterWorks(category, updateURL = false) {
+  function filterWorks(category, updateURL = false, animate = false) {
     if (!workGrid) return;
     const allowed = filterButtons.map(button => button.dataset.filter);
     const chosen = allowed.includes(category) ? category : 'all';
-    const count = renderWorkRows(chosen);
+    const count = renderWorkRows(chosen, animate);
 
     filterButtons.forEach(button => {
       const selected = button.dataset.filter === chosen;
@@ -235,64 +301,76 @@
   }
 
   if (workGrid) {
-    filterButtons.forEach(btn => btn.addEventListener('click', () => filterWorks(btn.dataset.filter, true)));
+    filterButtons.forEach(btn => btn.addEventListener('click', () => filterWorks(btn.dataset.filter, true, true)));
     window.addEventListener('popstate', () => {
-      filterWorks(new URLSearchParams(location.search).get('category') || 'all');
+      filterWorks(new URLSearchParams(location.search).get('category') || 'all', false, true);
     });
     const initialCategory = new URLSearchParams(location.search).get('category') || 'all';
-    if (initialCategory !== 'all') filterWorks(initialCategory, false);
+    if (initialCategory !== 'all') filterWorks(initialCategory, false, false);
   }
 
-  // 5. Lightbox Gallery with Preloading & Touch Swipe
+  // 5. Canonical Gallery Data + Unified Lightbox (shared by both 3D Deck & Full Grid!)
   const lightbox = $('#lightbox');
-  const galleryLinks = $$('[data-lightbox]');
+  let galleryItems = [];
+  try {
+    const raw = $('#gallery-data')?.textContent;
+    if (raw) galleryItems = JSON.parse(raw);
+  } catch {
+    galleryItems = [];
+  }
+
   let galleryIndex = 0;
   let touchX;
   let touchY;
 
-  function preloadAt(idx) {
-    if (!galleryLinks.length) return;
-    const target = galleryLinks[(idx + galleryLinks.length) % galleryLinks.length];
-    if (!target) return;
-    const pre = new Image();
-    pre.src = target.href;
+  function preloadLightbox(idx) {
+    if (!galleryItems.length) return;
+    const item = galleryItems[(idx + galleryItems.length) % galleryItems.length];
+    if (!item?.src) return;
+    const img = new Image();
+    img.src = item.src;
   }
 
   function showGallery(index) {
-    if (!galleryLinks.length) return;
-    galleryIndex = (index + galleryLinks.length) % galleryLinks.length;
-    const link = galleryLinks[galleryIndex];
+    if (!galleryItems.length) return;
+    galleryIndex = (index + galleryItems.length) % galleryItems.length;
+    const item = galleryItems[galleryIndex];
     const image = $('#lightbox-image');
-    const caption = link.dataset.caption || $('img', link)?.alt || '';
     if (image) {
       image.classList.add('is-switching');
       const reveal = () => image.classList.remove('is-switching');
       image.onload = reveal;
       image.onerror = reveal;
-      image.src = link.href;
-      image.alt = caption;
+      image.src = item.src;
+      image.alt = item.caption || '';
       if (image.complete) reveal();
     }
     const capEl = $('#lightbox-caption');
-    if (capEl) capEl.textContent = caption;
+    if (capEl) capEl.textContent = item.caption || '';
     const countEl = $('#lightbox-count');
     if (countEl) {
-      countEl.textContent = `${String(galleryIndex + 1).padStart(2, '0')} / ${String(galleryLinks.length).padStart(2, '0')}`;
+      countEl.textContent = `${String(galleryIndex + 1).padStart(2, '0')} / ${String(galleryItems.length).padStart(2, '0')}`;
     }
     const bar = $('#lightbox-progress-bar');
     if (bar) {
-      bar.style.transform = `scaleX(${(galleryIndex + 1) / galleryLinks.length})`;
+      bar.style.transform = `scaleX(${(galleryIndex + 1) / galleryItems.length})`;
     }
-    preloadAt(galleryIndex + 1);
-    preloadAt(galleryIndex - 1);
+    preloadLightbox(galleryIndex + 1);
+    preloadLightbox(galleryIndex - 1);
   }
 
-  galleryLinks.forEach((link, index) => {
+  function openLightboxAt(index, trigger) {
+    if (!lightbox || !galleryItems.length) return;
+    showGallery(index);
+    openDialog(lightbox, trigger);
+  }
+
+  $$('[data-lightbox-index]').forEach(link => {
     link.addEventListener('click', event => {
       if (!lightbox) return;
       event.preventDefault();
-      showGallery(index);
-      openDialog(lightbox, link);
+      const idx = Number(link.dataset.lightboxIndex) || 0;
+      openLightboxAt(idx, link);
     });
   });
 
@@ -324,7 +402,373 @@
     touchX = undefined;
   }, { passive: true });
 
-  // 6. Homepage Feature Film Controller (muted autoplay loop, respectful pause/resume)
+  // 6. 3D Spatial Exhibition Deck Controller (Project Detail Pages)
+  let deckController = null;
+  const deckRoot = $('[data-exhibition-deck]');
+
+  if (deckRoot && galleryItems.length) {
+    const viewport = $('[data-deck-viewport]', deckRoot);
+    const slides = $$('[data-deck-slide]', deckRoot);
+    const thumbs = $$('[data-filmstrip-thumb]', deckRoot);
+    const filmstrip = $('[data-deck-filmstrip]', deckRoot);
+    const counterEl = $('[data-deck-counter]', deckRoot);
+    const kindEl = $('[data-deck-kind]', deckRoot);
+    const posFill = $('[data-deck-pos-fill]', deckRoot);
+    const autoFill = $('[data-deck-autoplay-fill]', deckRoot);
+    const prevBtn = $('[data-deck-prev]', deckRoot);
+    const nextBtn = $('[data-deck-next]', deckRoot);
+    const autoBtn = $('[data-deck-autoplay]');
+    const zoomBtn = $('[data-deck-zoom]');
+    const toolbar = $('[data-showcase-toolbar]');
+    const modeButtons = $$('[data-showcase-mode]');
+    const deckPanel = $('[data-deck-panel]');
+    const gridPanel = $('[data-grid-panel]');
+
+    const total = slides.length;
+    let active = 0;
+    let activeMode = 'deck';
+    let tourEnabled = false;
+    let tourTween = null;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragStartTime = 0;
+    let dragDx = 0;
+    let dragLockedAxis = null;
+    let wheelCooldown = 0;
+    const TOUR_DURATION = 4.6;
+
+    const lastDelta = new Float32Array(total);
+    let initialized = false;
+
+    function signedDelta(index, center) {
+      let d = index - center;
+      const half = total / 2;
+      if (d > half) d -= total;
+      if (d < -half) d += total;
+      return d;
+    }
+
+    function slidePose(d) {
+      const absD = Math.abs(d);
+      const vpWidth = viewport?.clientWidth || window.innerWidth;
+      const isCompact = window.innerWidth <= 700;
+      const stepPx = Math.round(vpWidth * (isCompact ? 0.78 : 0.44));
+      const x = Math.round(d * stepPx);
+      const z = Math.round(-Math.min(absD, 2.5) * (isCompact ? 90 : 150));
+      const rotY = Math.max(-26, Math.min(26, -d * (isCompact ? 12 : 18)));
+      const scale = Math.max(0.66, 1 - absD * 0.145);
+      const opacity = absD <= 0.15 ? 1
+        : absD <= 1.25 ? Math.max(0.32, 1 - absD * 0.50)
+          : absD <= 2.15 ? Math.max(0.08, 0.36 - (absD - 1) * 0.24)
+            : 0;
+      const zIndex = Math.round(30 - absD * 8);
+      return { x, z, rotY, scale, opacity, zIndex, visible: absD <= 2.15 };
+    }
+
+    function layoutDeck(dragFraction = 0, immediate = false) {
+      const baseDur = immediate || reduced.matches ? 0 : 0.65;
+      slides.forEach((slide, idx) => {
+        const d = signedDelta(idx, active) + dragFraction;
+        const wrappedJump = initialized && Math.abs(d - lastDelta[idx]) > 2.2;
+        lastDelta[idx] = d;
+
+        const pose = slidePose(d);
+        const isCurrent = idx === active && Math.abs(dragFraction) < 0.2;
+        slide.classList.toggle('is-active', isCurrent);
+        slide.classList.toggle('is-visible', pose.visible);
+        slide.style.zIndex = String(pose.zIndex);
+        slide.setAttribute('aria-hidden', String(!isCurrent));
+
+        if (gsap) {
+          const props = {
+            transformPerspective: 1500,
+            x: pose.x,
+            y: 0,
+            z: pose.z,
+            rotationY: pose.rotY,
+            scale: pose.scale,
+            opacity: pose.opacity,
+            force3D: true,
+            overwrite: 'auto'
+          };
+          if (baseDur === 0 || wrappedJump) {
+            gsap.set(slide, props);
+          } else {
+            gsap.to(slide, { ...props, duration: baseDur, ease: 'power3.out' });
+          }
+        } else {
+          slide.style.transform = `perspective(1500px) translate3d(${pose.x}px, 0, ${pose.z}px) rotateY(${pose.rotY}deg) scale(${pose.scale})`;
+          slide.style.opacity = String(pose.opacity);
+        }
+      });
+      initialized = true;
+    }
+
+    function syncFilmstrip(instant = false) {
+      thumbs.forEach((thumb, idx) => {
+        const current = idx === active;
+        thumb.classList.toggle('is-active', current);
+        thumb.setAttribute('aria-current', current ? 'true' : 'false');
+      });
+      const activeThumb = thumbs[active];
+      if (filmstrip && activeThumb) {
+        const targetLeft = activeThumb.offsetLeft - (filmstrip.clientWidth - activeThumb.clientWidth) / 2;
+        filmstrip.scrollTo({
+          left: Math.max(0, targetLeft),
+          behavior: instant || reduced.matches ? 'auto' : 'smooth'
+        });
+      }
+    }
+
+    function syncMeta() {
+      if (counterEl) {
+        counterEl.innerHTML = `${String(active + 1).padStart(2, '0')} <span>/ ${String(total).padStart(2, '0')}</span>`;
+      }
+      if (kindEl) {
+        kindEl.textContent = galleryItems[active]?.kindLabel || '';
+      }
+      if (posFill) {
+        posFill.style.transform = `scaleX(${(active + 1) / total})`;
+      }
+      preloadLightbox(active + 1);
+      preloadLightbox(active - 1);
+    }
+
+    function triggerArriveSheen() {
+      if (reduced.matches) return;
+      slides.forEach(s => s.classList.remove('is-arriving'));
+      const current = slides[active];
+      if (!current) return;
+      void current.offsetWidth;
+      current.classList.add('is-arriving');
+    }
+
+    function goTo(index, { immediate = false, resetTour = true } = {}) {
+      active = ((index % total) + total) % total;
+      layoutDeck(0, immediate);
+      syncMeta();
+      syncFilmstrip(immediate);
+      if (!immediate) triggerArriveSheen();
+      if (resetTour && tourEnabled) startTourCycle();
+    }
+
+    function stopTourCycle() {
+      tourTween?.kill();
+      tourTween = null;
+      if (autoFill) {
+        if (gsap) gsap.set(autoFill, { scaleX: 0 });
+        else autoFill.style.transform = 'scaleX(0)';
+      }
+    }
+
+    function startTourCycle() {
+      stopTourCycle();
+      if (!tourEnabled || activeMode !== 'deck' || pageBlocked() || reduced.matches) return;
+      if (gsap && autoFill) {
+        tourTween = gsap.fromTo(
+          autoFill,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            duration: TOUR_DURATION,
+            ease: 'none',
+            onComplete: () => {
+              if (tourEnabled && activeMode === 'deck' && !pageBlocked()) {
+                goTo(active + 1, { resetTour: true });
+              }
+            }
+          }
+        );
+      } else {
+        const id = window.setTimeout(() => {
+          if (tourEnabled && activeMode === 'deck' && !pageBlocked()) {
+            goTo(active + 1, { resetTour: true });
+          }
+        }, TOUR_DURATION * 1000);
+        tourTween = { kill: () => window.clearTimeout(id) };
+      }
+    }
+
+    function setTourEnabled(on) {
+      tourEnabled = on && !reduced.matches;
+      if (autoBtn) {
+        autoBtn.setAttribute('aria-pressed', String(tourEnabled));
+        const label = $('[data-autotour-label]', autoBtn);
+        if (label) label.textContent = tourEnabled ? ui.autotour_stop : ui.autotour_start;
+      }
+      if (tourEnabled) startTourCycle();
+      else stopTourCycle();
+    }
+
+    prevBtn?.addEventListener('click', () => goTo(active - 1));
+    nextBtn?.addEventListener('click', () => goTo(active + 1));
+    autoBtn?.addEventListener('click', () => setTourEnabled(!tourEnabled));
+    zoomBtn?.addEventListener('click', () => openLightboxAt(active, zoomBtn));
+
+    thumbs.forEach((thumb, idx) => {
+      thumb.addEventListener('click', () => goTo(idx));
+    });
+
+    // Click or Enter/Space active plate -> Lightbox; side peeking plate -> flip to it
+    slides.forEach((slide, idx) => {
+      const plate = $('.deck-plate', slide);
+      const activate = () => {
+        if (Math.abs(dragDx) > 8) return;
+        if (idx === active) openLightboxAt(active, plate);
+        else goTo(idx);
+      };
+      plate?.addEventListener('click', activate);
+      plate?.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          activate();
+        }
+      });
+    });
+
+    // Real-time 3D Pointer Drag / Swipe on the Exhibition Stage
+    if (viewport) {
+      viewport.addEventListener('pointerdown', event => {
+        if (event.button !== 0 && event.pointerType === 'mouse') return;
+        if (event.target.closest('button')) return;
+        isDragging = true;
+        dragStartX = event.clientX;
+        dragStartY = event.clientY;
+        dragStartTime = performance.now();
+        dragDx = 0;
+        dragLockedAxis = null;
+        viewport.classList.add('is-dragging');
+        viewport.setPointerCapture?.(event.pointerId);
+        stopTourCycle();
+      });
+
+      viewport.addEventListener('pointermove', event => {
+        if (!isDragging) return;
+        const dx = event.clientX - dragStartX;
+        const dy = event.clientY - dragStartY;
+        if (!dragLockedAxis) {
+          if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+            dragLockedAxis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+          } else {
+            return;
+          }
+        }
+        if (dragLockedAxis !== 'x') return;
+        dragDx = dx;
+        const dragFraction = Math.max(-1.15, Math.min(1.15, dx / (viewport.clientWidth * 0.44)));
+        layoutDeck(dragFraction, true);
+      });
+
+      const endDrag = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        viewport.classList.remove('is-dragging');
+        const elapsed = Math.max(1, performance.now() - dragStartTime);
+        const velocity = dragDx / elapsed;
+        const threshold = Math.min(72, viewport.clientWidth * 0.12);
+        if (dragLockedAxis === 'x' && (Math.abs(dragDx) > threshold || Math.abs(velocity) > 0.35)) {
+          goTo(active + (dragDx < 0 ? 1 : -1));
+        } else {
+          layoutDeck(0, false);
+          if (tourEnabled) startTourCycle();
+        }
+        window.setTimeout(() => { dragDx = 0; }, 40);
+      };
+
+      viewport.addEventListener('pointerup', endDrag);
+      viewport.addEventListener('pointercancel', endDrag);
+
+      // Gentle horizontal trackpad swipe turns one plate
+      viewport.addEventListener('wheel', event => {
+        if (Math.abs(event.deltaX) > Math.abs(event.deltaY) * 1.4 && Math.abs(event.deltaX) > 18) {
+          event.preventDefault();
+          const now = performance.now();
+          if (now < wheelCooldown) return;
+          wheelCooldown = now + 420;
+          goTo(active + (event.deltaX > 0 ? 1 : -1));
+        }
+      }, { passive: false });
+
+      // Pause auto-tour gently while cursor hovers the stage
+      viewport.addEventListener('pointerenter', () => { if (tourEnabled) stopTourCycle(); });
+      viewport.addEventListener('pointerleave', () => { if (tourEnabled && !isDragging) startTourCycle(); });
+    }
+
+    // Keyboard ← / → when in Deck mode
+    document.addEventListener('keydown', event => {
+      if (activeMode !== 'deck' || pageBlocked()) return;
+      if (event.target.closest('input, textarea, select')) return;
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goTo(active - 1);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goTo(active + 1);
+      }
+    });
+
+    // Mode Switcher: Exhibition Deck <-> Full Monograph Grid
+    function setMode(mode) {
+      if (mode === activeMode) return;
+      activeMode = mode;
+      if (toolbar) toolbar.dataset.activeMode = mode;
+      modeButtons.forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.showcaseMode === mode));
+      });
+      const isDeck = mode === 'deck';
+      if (deckPanel) deckPanel.hidden = !isDeck;
+      if (gridPanel) gridPanel.hidden = isDeck;
+
+      if (isDeck) {
+        layoutDeck(0, true);
+        syncFilmstrip(true);
+        if (tourEnabled) startTourCycle();
+      } else {
+        stopTourCycle();
+        if (gsap && !reduced.matches && gridPanel) {
+          const rows = $$('.lead-plate-wrap, .gallery-row', gridPanel);
+          gsap.fromTo(
+            rows,
+            { autoAlpha: 0, y: 20 },
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.52,
+              stagger: 0.045,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity,visibility'
+            }
+          );
+        }
+      }
+      ScrollTrigger?.refresh();
+    }
+
+    modeButtons.forEach(btn => {
+      btn.addEventListener('click', () => setMode(btn.dataset.showcaseMode));
+    });
+
+    window.addEventListener('resize', () => {
+      if (activeMode === 'deck') layoutDeck(0, true);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopTourCycle();
+      else if (tourEnabled && activeMode === 'deck' && !pageBlocked()) startTourCycle();
+    });
+
+    deckController = {
+      pauseTourTemporary: () => stopTourCycle(),
+      resumeTourIfEnabled: () => { if (tourEnabled && activeMode === 'deck') startTourCycle(); },
+      state: () => ({ active, total, activeMode, tourEnabled })
+    };
+
+    // Initialize deck at photo 01
+    goTo(0, { immediate: true, resetTour: false });
+  }
+
+  // 7. Homepage Feature Film Controller (muted autoplay loop, respectful pause/resume)
   const filmButtons = $$('[data-film-toggle]');
   function filmIsVisible(video) {
     const rect = video.getBoundingClientRect();
@@ -532,7 +976,7 @@
   window.addEventListener('pageshow', syncFilms);
   syncFilms();
 
-  // 7. Studio Page Scroll-Spy for Sticky Section Index
+  // 8. Studio Page Scroll-Spy
   const indexLinks = $$('.profile-index a[href^="#"]');
   if (indexLinks.length && 'IntersectionObserver' in window) {
     const targets = indexLinks
@@ -556,42 +1000,52 @@
     if (targets[0]) setActive(targets[0].section.id);
   }
 
-  // 8. Subtle Editorial Reveals (Desktop + Motion Allowed Only)
-  if (gsap && ScrollTrigger && !reduced.matches && desktop.matches) {
-    $$('[data-reveal]').forEach(el => {
-      if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return;
-      gsap.fromTo(
-        el,
-        { autoAlpha: 0, y: 20 },
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.72,
-          ease: 'power2.out',
-          clearProps: 'transform,opacity,visibility',
-          scrollTrigger: {
-            trigger: el,
-            start: 'top 90%',
-            once: true
+  // 9. Homepage Entrance Choreography & Scroll Reveals (Motion-Safe)
+  if (gsap && !reduced.matches) {
+    if (document.body.dataset.page === 'home') {
+      const homeParts = $$('.entry-eyebrow, .hero-clause, .entry-intro, .entry-navigation');
+      if (homeParts.length) {
+        gsap.from(homeParts, {
+          autoAlpha: 0,
+          y: 22,
+          duration: 0.78,
+          stagger: 0.09,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity,visibility'
+        });
+      }
+    }
+
+    if (ScrollTrigger && desktop.matches) {
+      $$('[data-reveal]').forEach(el => {
+        if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return;
+        gsap.fromTo(
+          el,
+          { autoAlpha: 0, y: 22 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.72,
+            ease: 'power2.out',
+            clearProps: 'transform,opacity,visibility',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 90%',
+              once: true
+            }
           }
-        }
-      );
-    });
-    window.addEventListener('load', () => ScrollTrigger.refresh(), { once: true });
+        );
+      });
+      window.addEventListener('load', () => ScrollTrigger.refresh(), { once: true });
+    }
   }
 
-  Object.defineProperty(window, 'matrixV7', {
+  Object.defineProperty(window, 'matrixV8', {
     value: Object.freeze({
       status: () => Object.freeze({
         language,
         gsap: !!gsap,
-        films: filmStates.map(s => ({
-          phase: s.phase,
-          paused: s.video.paused,
-          muted: s.video.muted,
-          loop: s.video.loop,
-          hasFrame: s.video.classList.contains('has-frame')
-        })),
+        deck: deckController?.state() || null,
         openDialog: $('dialog[open]')?.id || null
       })
     }),

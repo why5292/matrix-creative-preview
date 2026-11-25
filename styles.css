@@ -2573,3 +2573,584 @@ html[lang="en"] .entry-label small {
     animation-duration: 0.01ms !important;
   }
 }
+
+
+/* ==========================================================================
+   Matrix Creative v8 — Kinetic Exhibition Deck & Tactile Motion System
+   ========================================================================== */
+
+/* Works Page: Subtle 3D Micro-Tilt & Cursor Specular Rim Sheen */
+.work-tile > a {
+  will-change: transform;
+}
+
+.tile-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(126, 196, 248, 0.16),
+    transparent 68%
+  );
+  transition: opacity 0.35s ease;
+}
+
+.work-tile > a:hover .tile-frame::after {
+  opacity: 1;
+}
+
+/* Project Detail Compact Opening Header (v8 puts the Exhibition Stage right up front!) */
+.project-intro-v8 {
+  padding-top: clamp(32px, 4.4vw, 56px);
+  padding-bottom: clamp(24px, 3vw, 38px);
+}
+
+.project-intro-v8-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+  gap: clamp(20px, 4vw, 56px);
+  align-items: end;
+}
+
+.project-intro-v8 h1 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.3vw, 48px);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.project-intro-v8 .project-description {
+  margin-top: 0;
+  font-size: clamp(14.5px, 1.05vw, 16px);
+  line-height: 1.8;
+  color: var(--ink-secondary);
+}
+
+.project-intro-v8 .project-facts-bar {
+  margin-top: 18px;
+  padding-top: 16px;
+}
+
+/* Showcase Mode Toolbar */
+.exhibition-section {
+  padding-top: clamp(24px, 3vw, 38px);
+  padding-bottom: clamp(44px, 6vw, 76px);
+}
+
+.showcase-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-bottom: clamp(18px, 2.4vw, 26px);
+}
+
+.mode-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--line-strong);
+}
+
+.mode-switcher button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ink-secondary);
+  transition: color 0.2s ease, background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.mode-switcher button svg {
+  width: 15px;
+  height: 15px;
+  opacity: 0.82;
+}
+
+.mode-switcher button:hover {
+  color: var(--ink);
+}
+
+.mode-switcher button[aria-pressed="true"] {
+  background: rgba(126, 196, 248, 0.16);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(126, 196, 248, 0.36);
+}
+
+.mode-switcher button[aria-pressed="true"] svg {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.toolbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.stage-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elevated);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  transition: color 0.2s ease, border-color 0.25s ease, background 0.25s ease;
+}
+
+.stage-pill-btn svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+
+.stage-pill-btn:hover {
+  color: #ffffff;
+  border-color: var(--accent-border);
+  background: var(--bg-surface);
+}
+
+.stage-pill-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: #ffffff;
+}
+
+.showcase-toolbar[data-active-mode="grid"] .deck-only-control {
+  display: none;
+}
+
+/* 3D Spatial Exhibition Deck */
+.deck-panel[hidden],
+.grid-panel[hidden] {
+  display: none;
+}
+
+.deck-stage-shell {
+  position: relative;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse 64% 62% at 50% 48%, rgba(74, 155, 232, 0.10) 0%, rgba(11, 16, 25, 0.5) 56%, rgba(7, 9, 14, 0.96) 100%),
+    linear-gradient(180deg, #0b1019 0%, #07090e 100%);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Subtle architectural corner ticks on the exhibition stage */
+.deck-stage-shell::before,
+.deck-stage-shell::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: rgba(126, 196, 248, 0.26);
+  border-style: solid;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.deck-stage-shell::before {
+  top: 14px;
+  left: 14px;
+  border-width: 1px 0 0 1px;
+}
+
+.deck-stage-shell::after {
+  top: 14px;
+  right: 14px;
+  border-width: 1px 1px 0 0;
+}
+
+.deck-viewport {
+  --stage-h: clamp(390px, 60svh, 640px);
+  --plate-max-h: calc(var(--stage-h) - 64px);
+  --plate-max-w: min(72vw, 880px);
+  position: relative;
+  width: 100%;
+  height: var(--stage-h);
+  touch-action: pan-y;
+  cursor: grab;
+  overflow: hidden;
+}
+
+.deck-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.deck-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.deck-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+  pointer-events: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.deck-slide.is-visible {
+  pointer-events: auto;
+}
+
+.deck-plate {
+  --plate-h: min(var(--plate-max-h), calc(var(--plate-max-w) / var(--plate-ratio, 1.3333)));
+  position: relative;
+  height: var(--plate-h);
+  width: calc(var(--plate-h) * var(--plate-ratio, 1.3333));
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-elevated);
+  border: 1px solid rgba(218, 232, 248, 0.16);
+  box-shadow: 0 32px 84px -26px rgba(0, 0, 0, 0.92);
+  transition: border-color 0.35s ease, box-shadow 0.4s ease;
+}
+
+.deck-slide.is-active .deck-plate {
+  border-color: rgba(126, 196, 248, 0.48);
+  box-shadow:
+    0 36px 96px -22px rgba(0, 0, 0, 0.96),
+    0 0 0 1px rgba(126, 196, 248, 0.16),
+    0 0 48px -18px rgba(74, 155, 232, 0.30);
+  cursor: zoom-in;
+}
+
+.deck-slide:not(.is-active) .deck-plate {
+  cursor: pointer;
+}
+
+/* Delicate light sheen sweep when a plate arrives at center */
+.deck-plate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(218, 238, 255, 0.12) 48%,
+    rgba(126, 196, 248, 0.05) 54%,
+    transparent 68%
+  );
+  transform: translateX(-115%);
+  opacity: 0;
+}
+
+.deck-slide.is-arriving .deck-plate::after {
+  animation: plateSheen 0.85s var(--ease-out) forwards;
+}
+
+@keyframes plateSheen {
+  0% {
+    transform: translateX(-115%);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(115%);
+    opacity: 0;
+  }
+}
+
+.deck-plate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.deck-plate-badge {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  padding: 4px 9px;
+  border-radius: 3px;
+  background: rgba(7, 10, 16, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(126, 196, 248, 0.28);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent);
+  pointer-events: none;
+}
+
+/* Stage Prev / Next Controls */
+.deck-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 35;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(9, 14, 22, 0.76);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--ink);
+  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.25s var(--ease-out);
+}
+
+.deck-nav-btn.prev {
+  left: clamp(12px, 2vw, 24px);
+}
+
+.deck-nav-btn.next {
+  right: clamp(12px, 2vw, 24px);
+}
+
+.deck-nav-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #07090e;
+  transform: translateY(-50%) scale(1.06);
+}
+
+/* Auto-tour subtle progress rail along bottom of stage */
+.deck-autoplay-rail {
+  position: relative;
+  height: 2px;
+  background: rgba(218, 232, 248, 0.08);
+  overflow: hidden;
+}
+
+.deck-autoplay-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--accent-strong), var(--accent));
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* Stage Status Bar */
+.deck-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px clamp(16px, 2.2vw, 26px);
+  border-top: 1px solid var(--line);
+  background: rgba(11, 15, 23, 0.92);
+}
+
+.deck-status-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.deck-counter {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-counter span {
+  color: var(--ink-muted);
+}
+
+.deck-active-kind {
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.deck-active-kind:empty {
+  display: none;
+}
+
+.deck-gesture-hint {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.deck-position-meter {
+  width: 120px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(218, 232, 248, 0.12);
+  overflow: hidden;
+}
+
+.deck-position-fill {
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0.1);
+  transform-origin: left;
+  transition: transform 0.45s var(--ease-out);
+}
+
+/* Interactive Filmstrip Thumbnail Dock */
+.deck-filmstrip-wrap {
+  position: relative;
+  margin-top: 14px;
+}
+
+.deck-filmstrip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 6px 4px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(126, 196, 248, 0.28) transparent;
+}
+
+.deck-filmstrip::-webkit-scrollbar {
+  height: 4px;
+}
+
+.deck-filmstrip::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.deck-filmstrip::-webkit-scrollbar-thumb {
+  background: rgba(126, 196, 248, 0.25);
+  border-radius: 999px;
+}
+
+.filmstrip-thumb {
+  --thumb-h: 62px;
+  position: relative;
+  flex: 0 0 auto;
+  height: var(--thumb-h);
+  width: calc(var(--thumb-h) * var(--thumb-ratio, 1.3333));
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1.5px solid rgba(218, 232, 248, 0.12);
+  background: var(--bg-elevated);
+  opacity: 0.56;
+  transition: opacity 0.25s ease, border-color 0.25s ease, transform 0.25s var(--ease-out), box-shadow 0.25s ease;
+}
+
+.filmstrip-thumb img {
+  height: 100%;
+  width: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.filmstrip-thumb:hover {
+  opacity: 0.9;
+  border-color: rgba(218, 232, 248, 0.35);
+  transform: translateY(-2px);
+}
+
+.filmstrip-thumb.is-active {
+  opacity: 1;
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -10px rgba(74, 155, 232, 0.65);
+}
+
+.filmstrip-idx {
+  position: absolute;
+  bottom: 3px;
+  right: 4px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: rgba(7, 9, 14, 0.78);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.25;
+  color: rgba(242, 244, 248, 0.85);
+}
+
+.filmstrip-thumb.is-active .filmstrip-idx {
+  color: var(--accent);
+}
+
+/* Grid Panel inside Exhibition Showcase */
+.grid-panel .lead-plate-wrap {
+  padding-inline: 0;
+  margin-bottom: var(--photo-gap);
+}
+
+.grid-panel .curated-gallery {
+  padding-inline: 0;
+}
+
+@media (max-width: 960px) {
+  .project-intro-v8-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .deck-viewport {
+    --plate-max-w: min(80vw, 720px);
+  }
+}
+
+@media (max-width: 700px) {
+  .deck-viewport {
+    --stage-h: clamp(300px, 50svh, 460px);
+    --plate-max-h: calc(var(--stage-h) - 36px);
+    --plate-max-w: 86vw;
+  }
+
+  .deck-nav-btn {
+    width: 38px;
+    height: 38px;
+    font-size: 16px;
+  }
+
+  .deck-gesture-hint,
+  .deck-position-meter {
+    display: none;
+  }
+
+  .filmstrip-thumb {
+    --thumb-h: 50px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-slide.is-arriving .deck-plate::after {
+    animation: none;
+  }
+}
