@@ -133,26 +133,12 @@
   const allTiles = workGrid ? $$('.work-tile', workGrid) : [];
   const tileById = new Map(allTiles.map(tile => [tile.dataset.projectId, tile]));
 
+  // Read the generated collection so added projects cannot disappear on filtering.
   const CURATED_ROWS = {
-    all: [
-      { ids: ['apm-molly', 'shougang'] },
-      { ids: ['smurfs', 'molly-anniversary', 'lee-tung-halloween'] },
-      { ids: ['battleship'], cls: 'is-cinema' },
-      { ids: ['hello-kitty', 'hoy-youniverse'] },
-      { ids: ['rail-voyage', 'green-wall'] }
-    ],
-    ip: [
-      { ids: ['apm-molly', 'shougang'] },
-      { ids: ['battleship'], cls: 'is-cinema' },
-      { ids: ['smurfs', 'molly-anniversary', 'hello-kitty'] }
-    ],
-    public: [
-      { ids: ['green-wall'], cls: 'is-single' }
-    ],
-    spatial: [
-      { ids: ['smurfs', 'molly-anniversary', 'lee-tung-halloween'] },
-      { ids: ['hello-kitty', 'hoy-youniverse', 'rail-voyage'] }
-    ]
+    all: workGrid ? $$('.work-row', workGrid).map(row => ({
+      ids: $$('.work-tile', row).map(tile => tile.dataset.projectId),
+      cls: row.classList.contains('is-cinema') ? 'is-cinema' : ''
+    })) : []
   };
 
   function bindTileTilt(tile) {
@@ -224,8 +210,13 @@
       const visible = allTiles.filter(tile =>
         category === 'all' || (tile.dataset.categories || '').split(/\s+/).includes(category)
       );
-      for (let i = 0; i < visible.length; i += 2) {
-        const chunk = visible.slice(i, i + 2);
+      for (let i = 0; i < visible.length;) {
+        const portraits = visible.slice(i, i + 3);
+        const count = portraits.length === 3 && portraits.every(tile =>
+          parseFloat(tile.style.getPropertyValue('--card-ratio')) < 1
+        ) ? 3 : 2;
+        const chunk = visible.slice(i, i + count);
+        i += chunk.length;
         const row = document.createElement('div');
         row.className = 'work-row' + (chunk.length === 1 ? ' is-single' : '');
         chunk.forEach(tile => {
