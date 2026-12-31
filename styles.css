@@ -1186,7 +1186,7 @@ html[lang="en"] .page-title {
   -webkit-backface-visibility: hidden;
 }
 
-.deck-slide.is-visible {
+.deck-slide.is-visible .deck-plate {
   pointer-events: auto;
 }
 
@@ -1904,60 +1904,23 @@ img.is-deferred {
   color: var(--ink-secondary);
 }
 
-/* R&D & Engineering — Real Architectural Plate + Hairline List (Zero Icon Boxes) */
-.engineering-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
-  gap: clamp(28px, 4.5vw, 64px);
-  align-items: start;
-}
-
-.studio-plate-figure a {
-  display: block;
-  overflow: hidden;
-  background: var(--bg-elevated);
-}
-
-.studio-plate-figure img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  object-position: center 45%;
-  transition: transform 0.6s var(--ease-out);
-}
-
-.studio-plate-figure a:hover img {
-  transform: scale(1.02);
-}
-
-.studio-plate-figure figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-top: 12px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  color: var(--ink-muted);
-}
-
+/* R&D & Engineering — Clean 3-Column Architectural Hairline Ledger (Zero Cards / Zero Duplicated Workshop Photo) */
 .engineering-grid {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line-strong);
 }
 
 .engineering-card {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 16px;
-  padding-block: 24px;
-  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px 32px 8px 0;
 }
 
-.engineering-card:last-child {
-  border-bottom: 1px solid var(--line);
+.engineering-card + .engineering-card {
+  padding-left: 32px;
+  border-left: 1px solid var(--line);
 }
 
 .engineering-num {
@@ -1965,20 +1928,19 @@ img.is-deferred {
   font-size: 11px;
   letter-spacing: 0.16em;
   color: var(--accent);
-  padding-top: 4px;
 }
 
 .engineering-card h3 {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 400;
   line-height: 1.35;
   color: var(--ink);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .engineering-card p {
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.85;
   font-weight: 300;
   color: var(--ink-secondary);
@@ -2494,10 +2456,14 @@ img.is-deferred {
   }
 
   .section-header,
-  .service-dossier,
-  .coatings-panel,
-  .engineering-split {
+  .service-dossier {
     grid-template-columns: 1fr;
+  }
+
+  .tile-caption {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
   }
 
   .capability-grid,
@@ -2521,6 +2487,31 @@ img.is-deferred {
   .project-intro-v8-grid {
     grid-template-columns: 1fr;
     gap: 18px;
+  }
+
+  /* Tablet 701-960px: prevent 3-item rows from crushing portrait cards (e.g. MOLLY + View project) */
+  .work-row:has(> .work-tile:nth-child(3)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 24px;
+  }
+
+  .work-row:has(> .work-tile:nth-child(3)) .tile-frame {
+    aspect-ratio: 4 / 3;
+  }
+
+  .engineering-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .engineering-card {
+    padding: 22px 0;
+  }
+
+  .engineering-card + .engineering-card {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
 
   .featured-plate-caption {
@@ -2569,23 +2560,60 @@ img.is-deferred {
     transition: opacity 0.25s ease, visibility 0.25s ease;
   }
 
-  .profile-index,
+  /* 2x2 Architectural Grid on Mobile — All 4 categories & anchors 100% visible at 390px without hiding off-screen */
   .filters {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    white-space: nowrap;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
   }
 
-  .profile-index::-webkit-scrollbar,
-  .filters::-webkit-scrollbar {
-    display: none;
-  }
-
-  .profile-index a,
   .filters button {
-    flex-shrink: 0;
+    min-height: 48px;
+    padding: 12px 12px 12px 0;
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: left;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 0;
+  }
+
+  .filters button:nth-child(2n) {
+    padding-left: 14px;
+    padding-right: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .filters button.is-active,
+  .filters button[aria-pressed="true"] {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .profile-index {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    padding-block: 0;
+  }
+
+  .profile-index a {
+    min-height: 44px;
+    padding: 10px 10px 10px 0;
+    font-size: 12.5px;
+    line-height: 1.35;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .profile-index a:nth-child(2n) {
+    padding-left: 12px;
+    padding-right: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .profile-index a.is-current {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
   }
 
   .site-nav.is-open {
@@ -2766,9 +2794,40 @@ img.is-deferred {
     border-top: 0;
   }
 
-  .work-row {
+  .work-row,
+  .work-row:has(> .work-tile:nth-child(3)) {
+    display: flex;
     flex-direction: column;
     gap: 36px;
+  }
+
+  .work-row:has(> .work-tile:nth-child(3)) .tile-frame {
+    aspect-ratio: var(--card-ratio, 1.3333);
+  }
+
+  .project-intro-v8 {
+    padding-top: 20px;
+    padding-bottom: 18px;
+  }
+
+  .project-intro-v8 .back-link {
+    margin-bottom: 14px;
+  }
+
+  .project-intro-v8 h1 {
+    font-size: clamp(24px, 6.6vw, 32px);
+    line-height: 1.24;
+  }
+
+  .project-intro-v8 .project-description {
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+
+  .project-facts-bar {
+    gap: 10px 22px;
+    margin-top: 14px;
+    padding-top: 12px;
   }
 
   .tile-caption {

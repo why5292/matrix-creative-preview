@@ -117,6 +117,9 @@
     dialog.addEventListener('close', () => {
       document.body.classList.toggle('dialog-open', !!$('dialog[open]'));
       const trigger = dialogFocus.get(dialog);
+      if (dialog === lightbox && deckController) {
+        deckController.syncFromLightbox(galleryIndex);
+      }
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
       syncFilms();
       deckController?.resumeTourIfEnabled();
@@ -260,9 +263,68 @@
     window.addEventListener('popstate', () => {
       filterWorks(new URLSearchParams(location.search).get('category') || 'all', false, true);
     });
-    const initialCategory = new URLSearchParams(location.search).get('category') || 'all';
+
+    // Save active category & scroll position when opening a project
+    allTiles.forEach(tile => {
+      const link = $('a', tile);
+      link?.addEventListener('click', () => {
+        try {
+          const activeCat = filterButtons.find(b => b.classList.contains('is-active'))?.dataset.filter || 'all';
+          window.sessionStorage.setItem('matrix-works-return', JSON.stringify({
+            lang: language,
+            category: activeCat,
+            scrollY: Math.round(window.scrollY),
+            projectId: tile.dataset.projectId || '',
+            restore: false
+          }));
+        } catch {}
+      });
+    });
+
+    let initialCategory = new URLSearchParams(location.search).get('category') || 'all';
+    let pendingScrollY = null;
+    try {
+      const savedRaw = window.sessionStorage.getItem('matrix-works-return');
+      if (savedRaw) {
+        const saved = JSON.parse(savedRaw);
+        if (saved && saved.restore) {
+          if (initialCategory === 'all' && saved.category && saved.category !== 'all') {
+            initialCategory = saved.category;
+            const url = new URL(window.location.href);
+            url.searchParams.set('category', initialCategory);
+            window.history.replaceState({}, '', url);
+          }
+          if (typeof saved.scrollY === 'number' && saved.scrollY > 0) {
+            pendingScrollY = saved.scrollY;
+          }
+          saved.restore = false;
+          window.sessionStorage.setItem('matrix-works-return', JSON.stringify(saved));
+        }
+      }
+    } catch {}
+
     if (initialCategory !== 'all') filterWorks(initialCategory, false, false);
+    if (pendingScrollY !== null) {
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: pendingScrollY, behavior: 'auto' });
+      });
+    }
   }
+
+  // Project Detail Back Link — mark return state so Works restores category & scroll position
+  const backLink = $('.back-link');
+  backLink?.addEventListener('click', () => {
+    try {
+      const savedRaw = window.sessionStorage.getItem('matrix-works-return');
+      if (savedRaw) {
+        const saved = JSON.parse(savedRaw);
+        if (saved && typeof saved === 'object') {
+          saved.restore = true;
+          window.sessionStorage.setItem('matrix-works-return', JSON.stringify(saved));
+        }
+      }
+    } catch {}
+  });
 
   // 5. Canonical Gallery Data + Unified Lightbox (shared by both 3D Deck & Full Grid!)
   const lightbox = $('#lightbox');
@@ -625,7 +687,7 @@
         dragDx = 0;
         dragLockedAxis = null;
         viewport.classList.add('is-dragging');
-        viewport.setPointerCapture?.(event.pointerId);
+        // Defer setPointerCapture until actual horizontal drag begins so desktop clicks hit .deck-plate!
         stopTourCycle();
       });
 
@@ -641,6 +703,9 @@
           }
         }
         if (dragLockedAxis !== 'x') return;
+        if (!viewport.hasPointerCapture?.(event.pointerId)) {
+          viewport.setPointerCapture?.(event.pointerId);
+        }
         dragDx = dx;
         const dragFraction = Math.max(-1.15, Math.min(1.15, dx / (viewport.clientWidth * 0.44)));
         layoutDeck(dragFraction, true);
@@ -748,6 +813,11 @@
     deckController = {
       pauseTourTemporary: () => stopTourCycle(),
       resumeTourIfEnabled: () => { if (tourEnabled && activeMode === 'deck') startTourCycle(); },
+      syncFromLightbox: idx => {
+        if (typeof idx === 'number' && idx !== active) {
+          goTo(idx, { immediate: true, resetTour: false });
+        }
+      },
       state: () => ({ active, total, activeMode, tourEnabled })
     };
 
