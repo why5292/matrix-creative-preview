@@ -141,47 +141,8 @@
     })) : []
   };
 
-  function bindTileTilt(tile) {
-    if (tile.dataset.tiltBound) return;
-    tile.dataset.tiltBound = '1';
-    const card = $('a', tile);
-    const frame = $('.tile-frame', tile);
-    if (!card || !frame) return;
-
-    tile.addEventListener('pointermove', event => {
-      if (!desktop.matches || reduced.matches) return;
-      const rect = frame.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const px = (event.clientX - rect.left) / rect.width;
-      const py = (event.clientY - rect.top) / rect.height;
-      frame.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
-      frame.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
-      if (gsap) {
-        const rotY = (px - 0.5) * 4.2;
-        const rotX = (0.5 - py) * 3.2;
-        gsap.to(card, {
-          transformPerspective: 1100,
-          rotateX: rotX,
-          rotateY: rotY,
-          duration: 0.38,
-          ease: 'power2.out',
-          overwrite: 'auto'
-        });
-      }
-    });
-
-    tile.addEventListener('pointerleave', () => {
-      if (gsap) {
-        gsap.to(card, {
-          rotateX: 0,
-          rotateY: 0,
-          duration: 0.65,
-          ease: 'power3.out',
-          overwrite: 'auto'
-        });
-      }
-    });
-  }
+  // Architectural restraint: subtle CSS image scale instead of 3D tilt gimmick.
+  function bindTileTilt() {}
 
   allTiles.forEach(bindTileTilt);
 
@@ -218,7 +179,10 @@
         const chunk = visible.slice(i, i + count);
         i += chunk.length;
         const row = document.createElement('div');
-        row.className = 'work-row' + (chunk.length === 1 ? ' is-single' : '');
+        const isPortraitPair = chunk.length === 2 && chunk.every(tile =>
+          parseFloat(tile.style.getPropertyValue('--card-ratio')) < 1
+        );
+        row.className = 'work-row' + (chunk.length === 1 ? ' is-single' : isPortraitPair ? ' is-portrait-pair' : '');
         chunk.forEach(tile => {
           tile.hidden = false;
           row.appendChild(tile);
@@ -1023,18 +987,18 @@
     if (targets[0]) setActive(targets[0].section.id);
   }
 
-  // 9. Homepage Entrance Choreography & Scroll Reveals (Motion-Safe)
+  // 9. Homepage Entrance Choreography & Scroll Reveals (Motion-Safe, Crisp Editorial Motion)
   if (gsap && !reduced.matches) {
     if (document.body.dataset.page === 'home') {
-      const homeParts = $$('.entry-eyebrow, .hero-clause, .entry-intro, .entry-navigation');
+      const homeParts = $$('.entry-eyebrow, .hero-clause, .entry-intro, .featured-plate-caption, .entry-navigation');
       if (homeParts.length) {
         gsap.from(homeParts, {
-          autoAlpha: 0,
-          y: 22,
-          duration: 0.78,
-          stagger: 0.09,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity,visibility'
+          y: 12,
+          opacity: 0.82,
+          duration: 0.45,
+          stagger: 0.04,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity'
         });
       }
     }
