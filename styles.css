@@ -904,29 +904,40 @@ html[lang="en"] .page-title {
   color: #ffffff;
 }
 
-.tile-meta-row {
+.tile-meta-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 8px;
+}
+
+.tile-cat-text {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--accent);
+}
+
+.tile-meta-sub {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 9px;
-  margin-top: 7px;
+  align-items: baseline;
+  column-gap: 14px;
+  row-gap: 2px;
   font-size: 12.5px;
+  line-height: 1.55;
   font-weight: 300;
   color: var(--ink-secondary);
 }
 
-.tile-cat-text {
-  color: var(--accent);
-}
-
-.tile-meta-sep {
-  color: var(--ink-muted);
+.tile-loc {
+  color: var(--ink-secondary);
 }
 
 .tile-photo-count {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-muted);
+  white-space: nowrap;
 }
 
 .project-open {
